@@ -55,7 +55,7 @@ assets/                 데모용 이미지 (가상의 예시 사진 · 아바�
 ## 사용한 패키지 (모두 Expo Go 지원)
 
 `expo` · `expo-status-bar` · `expo-blur` · `expo-linear-gradient` · `expo-haptics` ·
-`@expo/vector-icons` · `react-native-safe-area-context` · `react-native-svg` ·
+`@expo/vector-icons` · `react-native-safe-area-context` ·
 `react-native-web` / `react-dom` (Snack 웹 미리보기용)
 
 커스텀 네이티브 모듈은 쓰지 않았어요.

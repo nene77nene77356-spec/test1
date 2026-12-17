@@ -2,15 +2,28 @@ import React, { useMemo, useState } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TextInput, Linking, Platform,
 } from 'react-native';
-import Svg, { Polygon, Path, Text as SvgText, Rect } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { useApp, useTheme, upcomingMilestones } from '../store';
 import { Glass, Press, Seg, Sheet, Btn, Field, Card, Toggle } from '../ui';
 import {
-  REGIONS, PIN_LABEL, MOODS, QUESTIONS, COUPONS, RECORD_KORAIL, RECORD_STAY, RECORD_ETC,
+  PIN_LABEL, MOODS, QUESTIONS, COUPONS, RECORD_KORAIL, RECORD_STAY, RECORD_ETC,
 } from '../data';
+
+const MAP_H = 130;
+const MAP_TILES = [
+  { id: 'gyeonggi', name: '경기', x: 8, y: 10, w: 36, h: 36 },
+  { id: 'gangwon', name: '강원', x: 46, y: 2, w: 52, h: 40 },
+  { id: 'seoul', name: '서울', x: 18, y: 19, w: 16, h: 12 },
+  { id: 'chungbuk', name: '충북', x: 40, y: 46, w: 28, h: 26 },
+  { id: 'chungnam', name: '충남', x: 8, y: 48, w: 30, h: 28 },
+  { id: 'gyeongbuk', name: '경북', x: 70, y: 44, w: 28, h: 30 },
+  { id: 'jeonbuk', name: '전북', x: 22, y: 76, w: 30, h: 16 },
+  { id: 'gyeongnam', name: '경남', x: 54, y: 78, w: 30, h: 28 },
+  { id: 'jeonnam', name: '전남', x: 12, y: 94, w: 40, h: 26 },
+  { id: 'jeju', name: '제주', x: 34, y: 121, w: 36, h: 8 },
+];
 import { todayStr, pad2, fmtKo, fmtShort, diffDays, weekday } from '../utils';
 
 const SEGS = [
@@ -250,23 +263,19 @@ function MapView() {
   const { visited, toggleRegion, pins, cyclePin, toast } = useApp();
   const [w, setW] = useState(320);
   const [roulette, setRoulette] = useState(null);
-  const [spin, setSpin] = useState(false);
 
-  const visitedCount = REGIONS.filter((r) => visited[r.id]).length;
-  const h = Math.round((w * 290) / 200);
-  const stroke = c.scheme === 'dark' ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.22)';
+  const visitedCount = MAP_TILES.filter((r) => visited[r.id]).length;
+  const h = Math.round(w * (MAP_H / 100));
+  const mapBg = c.scheme === 'dark' ? '#141416' : '#FFFFFF';
   const fillOn = c.scheme === 'dark' ? '#FFFFFF' : '#111111';
-  const fillOff = c.scheme === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.045)';
   const labelOn = c.scheme === 'dark' ? '#111111' : '#FFFFFF';
 
   const roll = () => {
-    try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); } catch (e) {}
-    setSpin(true);
+    try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); } catch (e) { /* noop */ }
     setTimeout(() => {
-      setSpin(false);
       const p = pins[Math.floor(Math.random() * pins.length)];
       setRoulette(p);
-    }, 500);
+    }, 350);
   };
 
   return (
@@ -278,45 +287,40 @@ function MapView() {
             <Text style={{ fontSize: 12.5, color: c.muted2, marginTop: 2 }}>지역을 눌러 색칠해 보세요</Text>
           </View>
           <View style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12, backgroundColor: c.chip }}>
-            <Text style={{ fontSize: 12.5, fontWeight: '800', color: c.ink }}>{visitedCount} / {REGIONS.length}곳</Text>
+            <Text style={{ fontSize: 12.5, fontWeight: '800', color: c.ink }}>{visitedCount} / {MAP_TILES.length}곳</Text>
           </View>
         </View>
 
         <View
           onLayout={(e) => setW(Math.max(200, e.nativeEvent.layout.width - 2))}
-          style={{ marginTop: 8, borderRadius: 20, overflow: 'hidden', backgroundColor: c.scheme === 'dark' ? '#141416' : '#FFFFFF', borderWidth: 1, borderColor: c.line }}
+          style={{ marginTop: 8, borderRadius: 20, overflow: 'hidden', backgroundColor: mapBg, borderWidth: 1, borderColor: c.line, height: h }}
         >
-          <Svg width={w} height={h} viewBox="0 0 200 290">
-            <Rect x={0} y={0} width={200} height={290} fill={c.scheme === 'dark' ? '#141416' : '#FFFFFF'} />
-            {REGIONS.map((r) => {
-              const on = !!visited[r.id];
-              const shapeProps = {
-                fill: on ? fillOn : fillOff,
-                stroke,
-                strokeWidth: 0.9,
-                strokeLinejoin: 'round',
-                onPress: () => { try { Haptics.selectionAsync(); } catch (e) {} toggleRegion(r.id); },
-              };
-              return r.id === 'jeju' ? (
-                <Path key={r.id} d={`M${r.pts}`} {...shapeProps} />
-              ) : (
-                <Polygon key={r.id} points={r.pts} {...shapeProps} />
-              );
-            })}
-            {REGIONS.map((r) => (
-              <SvgText
-                key={`t-${r.id}`}
-                x={r.labelAt[0]}
-                y={r.labelAt[1]}
-                fontSize={r.id === 'seoul' ? 6.5 : 8.5}
-                fontWeight="800"
-                fill={visited[r.id] ? labelOn : c.muted}
-                textAnchor="middle"
+          {MAP_TILES.map((r) => {
+            const on = !!visited[r.id];
+            return (
+              <Press
+                key={r.id}
+                onPress={() => { try { Haptics.selectionAsync(); } catch (e) { /* noop */ } toggleRegion(r.id); }}
+                style={{
+                  position: 'absolute',
+                  left: `${r.x}%`,
+                  top: `${(r.y / MAP_H) * 100}%`,
+                  width: `${r.w}%`,
+                  height: `${(r.h / MAP_H) * 100}%`,
+                  backgroundColor: on ? fillOn : c.chip,
+                  borderRadius: r.id === 'seoul' || r.id === 'jeju' ? 10 : 14,
+                  borderWidth: 2,
+                  borderColor: mapBg,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
               >
-                {r.name}
-              </SvgText>
-            ))}
-          </Svg>
+                <Text style={{ fontSize: r.id === 'seoul' || r.id === 'jeju' ? 10 : 13, fontWeight: '800', letterSpacing: -0.3, color: on ? labelOn : c.muted2 }}>
+                  {r.name}
+                </Text>
+              </Press>
+            );
+          })}
         </View>
       </Card>
 

@@ -49,7 +49,7 @@ export default function AlbumScreen() {
             <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 14, gap: 10 }}>
               <Press
                 onPress={() => {
-                  try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); } catch (e) {}
+                  try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); } catch (e) { /* noop */ }
                   toggleFavorite(photo.id);
                 }}
                 style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.16)' }}

@@ -24,7 +24,7 @@ export default function Onboarding() {
   const grad = dark ? ['#0A0A0B', '#1B1B1F'] : ['#FFFFFF', '#E7EAF0'];
 
   const bump = () => {
-    try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); } catch (e) {}
+    try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); } catch (e) { /* noop */ }
   };
 
   const emailSubmit = () => {

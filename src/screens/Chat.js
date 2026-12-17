@@ -56,7 +56,7 @@ export default function ChatScreen({ onBack }) {
 
   const scrollEnd = () => {
     if (listRef.current && list.length) {
-      try { listRef.current.scrollToEnd({ animated: true }); } catch (e) {}
+      try { listRef.current.scrollToEnd({ animated: true }); } catch (e) { /* noop */ }
     }
   };
   useEffect(() => {
@@ -67,21 +67,21 @@ export default function ChatScreen({ onBack }) {
   const doSend = () => {
     const v = text.trim();
     if (!v) return;
-    try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); } catch (e) {}
+    try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); } catch (e) { /* noop */ }
     sendMessage(v, replyTo ? { replyTo: replyTo.id } : {});
     setText('');
     setReplyTo(null);
   };
 
   const sendExtra = (extra) => {
-    try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); } catch (e) {}
+    try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); } catch (e) { /* noop */ }
     sendMessage('', extra);
     if (extra.kind === 'photo') addArchivePhoto({ id: 'ap' + Date.now(), src: 'albumPohang', caption: '포항 바다' });
     setPlusOpen(false);
   };
 
   const openTray = (m) => {
-    try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); } catch (e) {}
+    try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); } catch (e) { /* noop */ }
     setTray(m);
   };
 
