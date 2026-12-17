@@ -42,7 +42,7 @@ export default function ChatScreen({ onBack }) {
   const scrollRef = useRef(null);
 
   const cfg = CHATS.wooju;
-  const all = useMemo(() => [...(cfg.archive || []), ...messages], [messages]);
+  const all = useMemo(() => [...(cfg.archive || []), ...messages], [messages, cfg.archive]);
 
   const visible = useMemo(() => {
     if (!searching || !query.trim()) return all;
@@ -472,7 +472,6 @@ const s = StyleSheet.create({
   sectionTitle: { fontSize: 17, fontWeight: '900', letterSpacing: -0.5, color: '#000000', marginTop: 14, marginBottom: 4 },
   groupBox: { padding: 13, paddingHorizontal: 14, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.78)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.95)', marginTop: 10 },
   bgThumb: { width: 66, height: 58, borderRadius: 14, overflow: 'hidden', alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 4, backgroundColor: '#F1F1F4', borderWidth: 2, borderColor: 'transparent' },
-  bgThumbOn: { borderColor: '#000000' },
   bgThumbTxt: { fontSize: 11, fontWeight: '800', color: '#111111', backgroundColor: 'rgba(255,255,255,0.85)', borderRadius: 7, paddingHorizontal: 5, paddingVertical: 1, overflow: 'hidden' },
   pillBtn: { height: 34, paddingHorizontal: 13, borderRadius: 17, backgroundColor: 'rgba(0,0,0,0.06)', alignItems: 'center', justifyContent: 'center' },
 });

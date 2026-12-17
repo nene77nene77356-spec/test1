@@ -127,7 +127,7 @@ export default function HomeScreen() {
         {showTicket ? (
           <Press
             onPress={() => openTicketSheet(hasT ? 'me' : 'partner')}
-            style={[{ width: wide ? '100%' : undefined, flex: wide ? undefined : 1, aspectRatio: wide ? 2.05 / 1 : 1 }]}
+            style={{ width: wide ? '100%' : undefined, flex: wide ? undefined : 1, aspectRatio: wide ? 2.05 / 1 : 1 }}
           >
             <Glass
               intensity={24}
@@ -145,7 +145,7 @@ export default function HomeScreen() {
         ) : null}
 
         {showMemo ? (
-          <Press onPress={openMemo} style={[{ width: wide ? '100%' : undefined, flex: wide ? undefined : 1, aspectRatio: wide ? 2.05 / 1 : 1 }]}>
+          <Press onPress={openMemo} style={{ width: wide ? '100%' : undefined, flex: wide ? undefined : 1, aspectRatio: wide ? 2.05 / 1 : 1 }}>
             <Glass intensity={24} dark={false} style={[s.widget, wide ? { paddingVertical: 16, paddingHorizontal: 18 } : null, wcM ? { backgroundColor: wcM } : null]}>
               <MemoBody memo={memo} color={wcMe || '#000000'} />
             </Glass>
