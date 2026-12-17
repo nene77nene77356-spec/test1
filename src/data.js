@@ -1,13 +1,18 @@
 // 폭닥 · 데모 데이터 (전부 가상의 예시 값이에요)
+// 데모 이미지는 이 저장소의 assets 폴더에서 원격(URL)으로 불러와요.
+// (Expo Snack · Expo Go 어디서든 사진이 그대로 보이도록 하기 위해서예요)
+const ASSET_BASE = 'https://raw.githubusercontent.com/nene77nene77356-spec/test1/main/assets/';
+const remote = (file) => ({ uri: ASSET_BASE + file });
+
 export const IMG = {
-  homeBg: require('../assets/home-bg.jpg'),
-  avatarMe: require('../assets/avatar-me.jpg'),
-  avatarPartner: require('../assets/avatar-partner.jpg'),
-  chatBg: require('../assets/chat-bg-photo.jpg'),
-  albumPohang: require('../assets/album-pohang.jpg'),
-  albumFood: require('../assets/album-food.jpg'),
-  albumDaily: require('../assets/album-daily.jpg'),
-  albumMission: require('../assets/album-mission.jpg'),
+  homeBg: remote('home-bg.jpg'),
+  avatarMe: remote('avatar-me.jpg'),
+  avatarPartner: remote('avatar-partner.jpg'),
+  chatBg: remote('chat-bg-photo.jpg'),
+  albumPohang: remote('album-pohang.jpg'),
+  albumFood: remote('album-food.jpg'),
+  albumDaily: remote('album-daily.jpg'),
+  albumMission: remote('album-mission.jpg'),
 };
 
 export const COUPLE = {
