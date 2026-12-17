@@ -428,11 +428,12 @@ function RecordsView() {
       </View>
     );
   } else if (filter === 'korail') {
-    const all = [
-      ...recKorail,
-      { id: 'home_me', who: 'me', ...ticket },
-      { id: 'home_partner', who: 'partner', ...partnerTicket },
-    ].filter((t) => t && t.dep);
+    const all = recKorail.slice();
+    [{ id: 'home_me', who: 'me', ...ticket }, { id: 'home_partner', who: 'partner', ...partnerTicket }].forEach((x) => {
+      if (!x || !x.dep) return;
+      const dup = all.some((r) => r.date === x.date && r.dep === x.dep && r.depT === x.depT && (r.who === 'partner') === (x.who === 'partner'));
+      if (!dup) all.push(x);
+    });
     body = (
       <View>
         {header('🚆 기차표', null)}
