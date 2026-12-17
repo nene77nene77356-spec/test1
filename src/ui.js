@@ -1,7 +1,7 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   View, Text, StyleSheet, Pressable, Animated, Modal, KeyboardAvoidingView,
-  Platform, ScrollView, Switch, TextInput,
+  Platform, ScrollView, TextInput,
 } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { Ionicons } from '@expo/vector-icons';
@@ -12,15 +12,17 @@ import { isLightColor } from './utils';
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 /* ---------- 리퀴드 글래스 ---------- */
-export function Glass({ children, style, intensity = 22, ...rest }) {
+// 미니앱 .glass: background rgba(255,255,255,.18), blur(18px) saturate(160%),
+// border rgba(255,255,255,.46), shadow 0 8px 26px rgba(0,0,0,.10)
+export function Glass({ children, style, intensity = 22, dark: forceDark, ...rest }) {
   const c = useTheme();
-  const isDark = c.scheme === 'dark';
+  const isDark = forceDark !== undefined ? forceDark : c.scheme === 'dark';
   const base = [
     styles.glass,
     {
-      backgroundColor: c.glass,
-      borderColor: c.glassBorder,
-      shadowColor: c.shadowColor,
+      backgroundColor: isDark ? 'rgba(28,28,30,0.86)' : (Platform.OS === 'web' ? 'rgba(255,255,255,0.42)' : c.glass),
+      borderColor: isDark ? 'rgba(255,255,255,0.14)' : c.glassBorder,
+      shadowColor: '#000',
     },
     style,
   ];
@@ -35,15 +37,16 @@ export function Glass({ children, style, intensity = 22, ...rest }) {
 }
 
 /* ---------- 눌리는 애니메이션 ---------- */
-export function Press({ onPress, onLongPress, onPressIn, onPressOut, children, style, disabled, hitSlop, ...rest }) {
+export function Press({ onPress, onLongPress, onPressIn, onPressOut, children, style, disabled, hitSlop, delayLongPress, ...rest }) {
   const scale = useRef(new Animated.Value(1)).current;
   const to = (v) => {
-    Animated.spring(scale, { toValue: v, useNativeDriver: true, speed: 28, bounciness: 7 }).start();
+    Animated.spring(scale, { toValue: v, useNativeDriver: true, speed: 30, bounciness: 6 }).start();
   };
   return (
     <AnimatedPressable
       onPress={onPress}
       onLongPress={onLongPress}
+      delayLongPress={delayLongPress}
       onPressIn={() => { to(0.96); if (onPressIn) onPressIn(); }}
       onPressOut={() => { to(1); if (onPressOut) onPressOut(); }}
       disabled={disabled}
@@ -63,15 +66,15 @@ export function Card({ children, style, ...rest }) {
     <View
       style={[
         {
-          backgroundColor: c.card,
-          borderColor: c.cardBorder,
+          backgroundColor: c.scheme === 'dark' ? c.cardDark : c.card,
+          borderColor: c.scheme === 'dark' ? c.cardDarkBorder : c.cardBorder,
           borderWidth: 1,
           borderRadius: 24,
-          padding: 16,
-          shadowColor: c.shadowColor,
-          shadowOpacity: 0.08,
+          padding: 18,
+          shadowColor: '#000',
+          shadowOpacity: 0.07,
           shadowRadius: 14,
-          shadowOffset: { width: 0, height: 6 },
+          shadowOffset: { width: 0, height: 4 },
           elevation: 2,
         },
         style,
@@ -84,47 +87,54 @@ export function Card({ children, style, ...rest }) {
 }
 
 /* ---------- 세그먼트 컨트롤 ---------- */
-export function Seg({ options, value, onChange, style, size = 'md' }) {
+// 미니앱 .seg: padding 4, radius 26, gap 2; button height 42 radius 21 font 15 700; on = black/white
+export function Seg({ options, value, onChange, style, small, glass, buttonsStyle }) {
   const c = useTheme();
-  const h = size === 'sm' ? 32 : 44;
-  return (
+  const dark = c.scheme === 'dark';
+  const h = small ? 34 : 42;
+  const inner = (
     <View
       style={[
         {
           flexDirection: 'row',
-          height: h + 8,
-          borderRadius: (h + 8) / 2,
-          padding: 4,
-          backgroundColor: c.glassSoft,
-          borderWidth: 1,
-          borderColor: c.glassBorder,
+          padding: small ? 3 : 4,
+          borderRadius: small ? 17 : 26,
+          gap: 2,
         },
+        !glass ? {
+          backgroundColor: dark ? 'rgba(28,28,30,0.86)' : 'rgba(255,255,255,0.34)',
+          borderWidth: 1,
+          borderColor: dark ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.55)',
+        } : null,
         style,
       ]}
     >
       {options.map((o) => {
         const on = o.key === value;
+        const activeBg = dark ? '#FFFFFF' : '#000000';
+        const activeTxt = dark ? '#000000' : '#FFFFFF';
         return (
           <Press
             key={o.key}
             onPress={() => onChange(o.key)}
             style={{
               flex: 1,
-              height: h,
-              borderRadius: h / 2,
+              height: small ? 28 : h,
+              borderRadius: small ? 14 : h / 2,
               alignItems: 'center',
               justifyContent: 'center',
-              paddingHorizontal: 4,
-              backgroundColor: on ? c.accent : 'transparent',
+              paddingHorizontal: small ? 10 : 4,
+              backgroundColor: on ? activeBg : 'transparent',
+              shadowColor: '#000', shadowOpacity: on ? 0.22 : 0, shadowRadius: 7, shadowOffset: { width: 0, height: 4 },
             }}
           >
             <Text
               numberOfLines={1}
               style={{
-                fontSize: size === 'sm' ? 12 : 14.5,
-                fontWeight: '800',
-                letterSpacing: -0.4,
-                color: on ? c.onAccent : c.ink,
+                fontSize: small ? 12 : 15,
+                fontWeight: '700',
+                letterSpacing: -0.35,
+                color: on ? activeTxt : c.segText,
               }}
             >
               {o.label}
@@ -134,12 +144,21 @@ export function Seg({ options, value, onChange, style, size = 'md' }) {
       })}
     </View>
   );
+  if (glass) {
+    return (
+      <Glass intensity={26} style={[{ borderRadius: small ? 20 : 34, padding: 2 }, buttonsStyle]}>
+        {inner}
+      </Glass>
+    );
+  }
+  return inner;
 }
 
 /* ---------- 바텀 시트 ---------- */
-export function Sheet({ visible, onClose, title, children, maxHeight }) {
+export function Sheet({ visible, onClose, title, children, tall }) {
   const c = useTheme();
   const insets = useSafeAreaInsets();
+  const dark = c.scheme === 'dark';
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <View style={{ flex: 1, justifyContent: 'flex-end' }}>
@@ -147,22 +166,30 @@ export function Sheet({ visible, onClose, title, children, maxHeight }) {
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <View
             style={{
-              backgroundColor: c.sheet,
-              borderTopLeftRadius: 28,
-              borderTopRightRadius: 28,
+              backgroundColor: dark ? 'rgba(28,28,30,0.985)' : 'rgba(255,255,255,0.975)',
+              borderTopLeftRadius: 30,
+              borderTopRightRadius: 30,
               borderWidth: 1,
-              borderColor: c.glassBorder,
-              paddingHorizontal: 18,
-              paddingTop: 10,
-              paddingBottom: insets.bottom + 18,
-              maxHeight: maxHeight || '86%',
+              borderColor: dark ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.94)',
+              paddingBottom: insets.bottom,
+              height: tall ? '90%' : undefined,
+              maxHeight: '90%',
+              shadowColor: '#000', shadowOpacity: 0.16, shadowRadius: 26, shadowOffset: { width: 0, height: -8 },
             }}
           >
-            <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: c.line2, marginBottom: 12 }} />
-            {title ? (
-              <Text style={{ fontSize: 20, fontWeight: '900', letterSpacing: -0.6, color: c.ink, marginBottom: 10 }}>{title}</Text>
-            ) : null}
-            <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+            <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: dark ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.18)', marginTop: 8 }} />
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 8, paddingBottom: 4, paddingLeft: 20, paddingRight: 18 }}>
+              <Text style={{ fontSize: 19, fontWeight: '900', letterSpacing: -0.57, color: c.ink }}>{title || ''}</Text>
+              <Press onPress={onClose} style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: dark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.07)', alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name="close" size={16} color={c.ink} />
+              </Press>
+            </View>
+            <ScrollView
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 8, paddingBottom: 20 }}
+              style={{ flexGrow: 0, flexShrink: 1 }}
+            >
               {children}
             </ScrollView>
           </View>
@@ -172,168 +199,175 @@ export function Sheet({ visible, onClose, title, children, maxHeight }) {
   );
 }
 
-/* ---------- 색 swatch ---------- */
-export function Swatch({ color, selected, onPress, size = 30 }) {
+/* ---------- 확인 팝업 ---------- */
+export function Confirm({ visible, title, desc, yesLabel = '예', noLabel = '아니오', danger, onYes, onClose }) {
   const c = useTheme();
+  if (!visible) return null;
+  return (
+    <Modal visible transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: 'rgba(0,0,0,0.36)' }}>
+        <View style={{ width: '100%', maxWidth: 300, borderRadius: 26, backgroundColor: c.scheme === 'dark' ? 'rgba(28,28,30,0.97)' : 'rgba(255,255,255,0.96)', borderWidth: 1, borderColor: c.scheme === 'dark' ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.96)', paddingTop: 22, paddingHorizontal: 18, paddingBottom: 16, shadowColor: '#000', shadowOpacity: 0.26, shadowRadius: 27, shadowOffset: { width: 0, height: 11 } }}>
+          <Text style={{ fontSize: 17, fontWeight: '800', color: c.ink, textAlign: 'center', letterSpacing: -0.4 }}>{title}</Text>
+          {desc ? <Text style={{ fontSize: 13, color: c.scheme === 'dark' ? '#A1A1A6' : '#636366', marginTop: 6, textAlign: 'center', lineHeight: 19 }}>{desc}</Text> : null}
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: 16 }}>
+            <Press onPress={onClose} style={{ flex: 1, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: c.chip }}>
+              <Text style={{ fontSize: 15, fontWeight: '700', color: c.ink }}>{noLabel}</Text>
+            </Press>
+            <Press onPress={() => { onClose && onClose(); onYes && onYes(); }} style={{ flex: 1, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: danger ? '#D70015' : c.accent }}>
+              <Text style={{ fontSize: 15, fontWeight: '700', color: danger ? '#FFFFFF' : c.onAccent }}>{yesLabel}</Text>
+            </Press>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+/* ---------- 스위치 ---------- */
+export function Toggle({ value, onValueChange, disabled }) {
+  const c = useTheme();
+  const dark = c.scheme === 'dark';
+  const trackOn = dark ? '#30D158' : '#000000';
+  const trackOff = dark ? 'rgba(120,120,128,0.38)' : 'rgba(0,0,0,0.16)';
   return (
     <Press
-      onPress={onPress}
+      onPress={() => !disabled && onValueChange && onValueChange(!value)}
       style={{
-        width: size,
-        height: size,
-        borderRadius: size / 2,
-        backgroundColor: color,
-        borderWidth: selected ? 3 : 1,
-        borderColor: selected ? (c.scheme === 'dark' ? '#FFFFFF' : '#000000') : c.line2,
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginRight: 8,
-        marginBottom: 8,
+        width: 50, height: 30, borderRadius: 15, backgroundColor: value ? trackOn : trackOff,
+        padding: 3, justifyContent: 'center', alignItems: value ? 'flex-end' : 'flex-start', flexShrink: 0, opacity: disabled ? 0.4 : 1,
       }}
     >
-      {selected ? <Ionicons name="checkmark" size={14} color={isLightColor(color) ? '#000' : '#fff'} /> : null}
+      <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: '#FFFFFF', shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 3, shadowOffset: { width: 0, height: 2 } }} />
     </Press>
   );
 }
 
-/* ---------- 설정 행 ---------- */
-export function SettingRow({ icon, label, sub, right, onPress, last }) {
-  const c = useTheme();
-  const inner = (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        paddingVertical: 13,
-        borderBottomWidth: last ? 0 : 1,
-        borderBottomColor: c.line,
-      }}
-    >
-      {icon ? (
-        <View
-          style={{
-            width: 34, height: 34, borderRadius: 11, backgroundColor: c.chip,
-            alignItems: 'center', justifyContent: 'center', marginRight: 12,
-          }}
-        >
-          <Ionicons name={icon} size={18} color={c.ink} />
-        </View>
-      ) : null}
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={{ fontSize: 15, fontWeight: '700', color: c.ink, letterSpacing: -0.3 }}>{label}</Text>
-        {sub ? <Text style={{ fontSize: 12, color: c.muted2, marginTop: 2 }}>{sub}</Text> : null}
-      </View>
-      {right !== undefined ? right : (
-        onPress ? <Ionicons name="chevron-forward" size={17} color={c.muted} /> : null
-      )}
-    </View>
-  );
-  if (onPress) {
-    return <Press onPress={onPress} style={{ paddingHorizontal: 2 }}>{inner}</Press>;
-  }
-  return inner;
-}
-
-/* ---------- 스위치 ---------- */
-export function Toggle({ value, onValueChange }) {
-  const c = useTheme();
-  return (
-    <Switch
-      value={value}
-      onValueChange={onValueChange}
-      trackColor={{ false: c.line2, true: c.accent }}
-      thumbColor={c.scheme === 'dark' ? '#0A0A0B' : '#FFFFFF'}
-      ios_backgroundColor={c.line2}
-    />
-  );
-}
-
 /* ---------- 입력칸 ---------- */
-export function Field({ style, ...rest }) {
+export function Field({ style, multiline, ...rest }) {
   const c = useTheme();
+  const [focused, setFocused] = useState(false);
   return (
     <TextInput
       placeholderTextColor={c.muted}
+      multiline={multiline}
       style={[
         {
-          backgroundColor: c.inputBg,
+          backgroundColor: c.fieldBg,
           borderWidth: 1,
-          borderColor: c.line,
-          borderRadius: 16,
+          borderColor: focused ? c.ink : c.fieldBorder,
+          borderRadius: 15,
           paddingHorizontal: 14,
-          paddingVertical: 12,
-          fontSize: 15.5,
+          height: multiline ? undefined : 46,
+          minHeight: multiline ? 84 : undefined,
+          paddingVertical: multiline ? 12 : 0,
+          fontSize: 15,
           color: c.ink,
+          width: '100%',
         },
         style,
       ]}
+      onFocus={(e) => { setFocused(true); rest.onFocus && rest.onFocus(e); }}
+      onBlur={(e) => { setFocused(false); rest.onBlur && rest.onBlur(e); }}
       {...rest}
     />
   );
 }
 
 /* ---------- 기본 버튼 ---------- */
-export function Btn({ label, onPress, kind = 'primary', style, icon, small, disabled }) {
+export function Btn({ label, onPress, kind = 'primary', style, small, xs, disabled, icon }) {
   const c = useTheme();
-  const primary = kind === 'primary';
+  const dark = c.scheme === 'dark';
+  const h = xs ? 28 : small ? 34 : 44;
+  let bg = c.chip, fg = c.ink, borderColor = 'transparent', borderWidth = 0;
+  if (kind === 'primary') { bg = dark ? '#FFFFFF' : '#000000'; fg = dark ? '#000000' : '#FFFFFF'; }
+  if (kind === 'glass') {
+    bg = dark ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.82)';
+    fg = c.ink;
+    borderColor = dark ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.95)';
+    borderWidth = 1;
+  }
+  if (kind === 'danger') { bg = dark ? 'rgba(255,69,58,0.18)' : '#FFF0EF'; fg = dark ? '#FF453A' : '#C0392B'; }
   return (
     <Press
       onPress={onPress}
       disabled={disabled}
-      style={[
-        {
-          height: small ? 40 : 52,
-          paddingHorizontal: small ? 14 : 20,
-          borderRadius: small ? 14 : 26,
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: primary ? c.accent : c.chip,
-          opacity: disabled ? 0.4 : 1,
-        },
-        style,
-      ]}
+      style={[{ height: h, paddingHorizontal: xs ? 10 : small ? 13 : 18, borderRadius: h / 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: bg, borderColor, borderWidth, opacity: disabled ? 0.4 : 1 }, style]}
     >
-      {icon ? <Ionicons name={icon} size={small ? 16 : 18} color={primary ? c.onAccent : c.ink} style={{ marginRight: 6 }} /> : null}
-      <Text style={{ fontSize: small ? 14 : 16, fontWeight: '800', letterSpacing: -0.3, color: primary ? c.onAccent : c.ink }}>{label}</Text>
+      {icon ? <Ionicons name={icon} size={small ? 14 : 18} color={fg} style={{ marginRight: 5 }} /> : null}
+      <Text style={{ fontSize: xs ? 12 : small ? 13 : 15, fontWeight: '700', letterSpacing: -0.3, color: fg }}>{label}</Text>
     </Press>
   );
 }
 
-/* ---------- 빈 상태 ---------- */
-export function EmptyBox({ icon = 'sparkles-outline', title, sub }) {
+/* ---------- 칩 ---------- */
+export function Chip({ label, on, onPress, style, ghost }) {
+  const c = useTheme();
+  const dark = c.scheme === 'dark';
+  return (
+    <Press
+      onPress={onPress}
+      style={[
+        {
+          height: 34, paddingHorizontal: 14, borderRadius: 17, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+          backgroundColor: on ? (dark ? '#FFFFFF' : '#000000') : (dark ? 'rgba(44,44,46,0.90)' : 'rgba(255,255,255,0.72)'),
+          borderWidth: 1,
+          borderColor: on ? (dark ? '#FFFFFF' : '#000000') : (dark ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.9)'),
+          shadowColor: '#000', shadowOpacity: 0.07, shadowRadius: 7, shadowOffset: { width: 0, height: 4 },
+        },
+        ghost ? { borderStyle: 'dashed', backgroundColor: 'rgba(255,255,255,0.5)', borderColor: 'rgba(0,0,0,0.25)' } : null,
+        style,
+      ]}
+    >
+      <Text style={{ fontSize: 13.5, fontWeight: '700', color: on ? (dark ? '#000000' : '#FFFFFF') : c.ink }}>{label}</Text>
+    </Press>
+  );
+}
+
+/* ---------- 색 swatch ---------- */
+export function Swatch({ color, selected, onPress, size = 30, style }) {
   const c = useTheme();
   return (
-    <View style={{ alignItems: 'center', paddingVertical: 28, paddingHorizontal: 16 }}>
-      <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: c.chip, alignItems: 'center', justifyContent: 'center', marginBottom: 10 }}>
-        <Ionicons name={icon} size={24} color={c.muted} />
+    <Press
+      onPress={onPress}
+      style={[{
+        width: size, height: size, borderRadius: size * 0.34, backgroundColor: color || '#FFFFFF',
+        borderWidth: selected ? 3 : 1,
+        borderColor: selected ? (c.scheme === 'dark' ? '#FFFFFF' : '#000000') : 'rgba(0,0,0,0.14)',
+        alignItems: 'center', justifyContent: 'center', marginRight: 8, marginBottom: 8,
+      }, style]}
+    >
+      {selected ? <Ionicons name="checkmark" size={Math.round(size * 0.5)} color={isLightColor(color || '#FFFFFF') ? '#000' : '#fff'} /> : null}
+    </Press>
+  );
+}
+
+/* ---------- 토스트 (상단, 미니앱과 동일) ---------- */
+export function ToastHost() {
+  const { toastMsg } = useApp();
+  const c = useTheme();
+  const insets = useSafeAreaInsets();
+  if (!toastMsg) return null;
+  const dark = c.scheme === 'dark';
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: insets.top + 64, alignItems: 'center', zIndex: 999 }}>
+      <View style={{ backgroundColor: dark ? 'rgba(255,255,255,0.94)' : 'rgba(18,18,22,0.90)', paddingHorizontal: 18, paddingVertical: 10, borderRadius: 99, borderWidth: 1, borderColor: dark ? 'rgba(255,255,255,0.96)' : 'rgba(255,255,255,0.14)', shadowColor: '#000', shadowOpacity: 0.22, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, maxWidth: '86%' }}>
+        <Text style={{ color: dark ? '#111111' : '#FFFFFF', fontWeight: '700', fontSize: 13.5, letterSpacing: -0.27, textAlign: 'center' }}>{toastMsg}</Text>
       </View>
-      <Text style={{ fontSize: 15.5, fontWeight: '800', color: c.ink, letterSpacing: -0.3 }}>{title}</Text>
-      {sub ? <Text style={{ fontSize: 13, color: c.muted2, marginTop: 4, textAlign: 'center', lineHeight: 19 }}>{sub}</Text> : null}
     </View>
   );
 }
 
-/* ---------- 토스트 ---------- */
-export function ToastHost() {
-  const { toastMsg } = useApp();
+/* ---------- 빈 상태 ---------- */
+export function Empty({ text }) {
   const c = useTheme();
-  if (!toastMsg) return null;
-  const dark = c.scheme === 'dark';
-  return (
-    <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 104, alignItems: 'center', zIndex: 900 }}>
-      <View style={{ backgroundColor: dark ? '#FFFFFF' : '#111111', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 22, shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } }}>
-        <Text style={{ color: dark ? '#000' : '#fff', fontWeight: '700', fontSize: 13.5 }}>{toastMsg}</Text>
-      </View>
-    </View>
-  );
+  return <View style={{ paddingVertical: 26, paddingHorizontal: 14, alignItems: 'center' }}><Text style={{ color: c.muted2, fontSize: 13.5, fontWeight: '600', textAlign: 'center' }}>{text}</Text></View>;
 }
 
 const styles = StyleSheet.create({
   glass: {
     borderWidth: 1,
     shadowOpacity: 0.10,
-    shadowRadius: 18,
+    shadowRadius: 13,
     shadowOffset: { width: 0, height: 8 },
     elevation: 4,
   },

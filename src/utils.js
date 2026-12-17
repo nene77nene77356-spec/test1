@@ -21,7 +21,6 @@ export function addDays(s, n) {
 }
 
 export const WD = ['일', '월', '화', '수', '목', '금', '토'];
-export const WD_EN = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 
 export function weekday(s) {
   return WD[new Date(ymdUTC(s)).getUTCDay()];
@@ -60,6 +59,27 @@ export function isLightColor(hex) {
   return (r * 299 + g * 587 + b * 114) / 1000 > 150;
 }
 
+export function hexToGlass(hex) {
+  if (!hex || hex[0] !== '#') return '';
+  const { r, g, b } = hexToRgb(hex);
+  if (!/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(hex)) return '';
+  return `rgba(${r},${g},${b},0.42)`;
+}
+
+export function contrastForHex(hex) {
+  // 미니앱 contrastForHex와 같은 기준: 어두운 배경 → 흰 글자
+  const { r, g, b } = hexToRgb(hex);
+  return (r * 299 + g * 587 + b * 114) / 1000 < 150 ? '#FFFFFF' : '#000000';
+}
+
+export function cleanRegionText(str) {
+  return String(str || '').replace(/(^|\s|\()([가-힣]+)\s+\2(?=\s|\)|$)/g, '$1$2');
+}
+
 export function uid(prefix = 'id') {
   return `${prefix}${Date.now()}${Math.floor(Math.random() * 1000)}`;
+}
+
+export function clamp(n, a, b) {
+  return Math.max(a, Math.min(b, n));
 }

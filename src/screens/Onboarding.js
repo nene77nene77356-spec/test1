@@ -1,226 +1,135 @@
 import React, { useState } from 'react';
 import {
-  View, Text, StyleSheet, ScrollView, Pressable, KeyboardAvoidingView, Platform,
+  View, Text, StyleSheet, TextInput, ScrollView, KeyboardAvoidingView, Platform, Image,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as Haptics from 'expo-haptics';
 import { useApp, useTheme } from '../store';
-import { Glass, Press, Seg, Toggle, Field, Btn, Card } from '../ui';
+import { Glass, Press, Btn, Field, Toggle, Sheet } from '../ui';
+import { IMG } from '../data';
 
 export default function Onboarding() {
-  const c = useTheme();
   const insets = useSafeAreaInsets();
-  const { enter, toast, demo, couple } = useApp();
+  const app = useApp();
+  const { enter, toast } = app;
   const [step, setStep] = useState('welcome'); // welcome | email | invite
-  const [demoOn, setDemoOn] = useState(true);
-  const [mode, setMode] = useState('login');
+  const [demo, setDemo] = useState(true);
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [pw, setPw] = useState('');
   const [code, setCode] = useState('');
+  const [sheet, setSheet] = useState(null);
 
-  const dark = c.scheme === 'dark';
-  const grad = dark ? ['#0A0A0B', '#1B1B1F'] : ['#FFFFFF', '#E7EAF0'];
+  const go = (next) => setStep(next);
 
-  const bump = () => {
-    try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); } catch (e) { /* noop */ }
+  const finish = (withDemo) => {
+    enter(withDemo);
   };
 
-  const emailSubmit = () => {
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      toast('이메일 주소를 확인해 주세요');
-      return;
-    }
-    if (password.trim().length < 4) {
-      toast('비밀번호를 4자 이상 입력해 주세요');
-      return;
-    }
-    bump();
-    toast(mode === 'login' ? '로그인했어요 (데모)' : '계정을 만들었어요 (데모)');
-    setStep('invite');
-  };
+  return (
+    <View style={{ flex: 1, backgroundColor: '#E8EDF3' }}>
+      <LinearGradient colors={['#F7F9FC', '#DDE3EC']} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={StyleSheet.absoluteFill} />
+      <View pointerEvents="none" style={{ position: 'absolute', top: -80, right: -60, width: 260, height: 260, borderRadius: 130, backgroundColor: 'rgba(255,255,255,0.55)' }} />
+      <View pointerEvents="none" style={{ position: 'absolute', bottom: -100, left: -80, width: 300, height: 300, borderRadius: 150, backgroundColor: 'rgba(255,255,255,0.45)' }} />
 
-  const codeSubmit = () => {
-    const v = code.trim().toUpperCase();
-    if (v.length < 6) {
-      toast('초대 코드는 6자 이상이에요');
-      return;
-    }
-    bump();
-    enter(demoOn);
-    toast(demoOn ? '연결 완료! 데모 데이터로 들어가요' : '연결 완료! 빈 화면으로 시작해요');
-  };
-
-  const DemoCard = () => (
-    <Glass style={s.demoCard}>
-      <View style={{ flex: 1, paddingRight: 10 }}>
-        <Text style={[s.demoTitle, { color: c.ink }]}>데모 데이터로 미리보기</Text>
-        <Text style={[s.demoSub, { color: c.muted2 }]}>
-          켜면 가상의 커플 데이터(기차표·사진·채팅)로 채워진 화면을, 끄면 텅 빈 시작 화면을 볼 수 있어요.
-        </Text>
-      </View>
-      <Toggle value={demoOn} onValueChange={(v) => { bump(); setDemoOn(v); }} />
-    </Glass>
-  );
-
-  /* ---------- 1단계: 환영 ---------- */
-  if (step === 'welcome') {
-    return (
-      <View style={{ flex: 1 }}>
-        <LinearGradient colors={grad} style={StyleSheet.absoluteFill} />
-        <View style={[s.blob, { backgroundColor: dark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)', top: -90, right: -70 }]} />
-        <View style={[s.blob, { backgroundColor: dark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.035)', bottom: 120, left: -90, width: 260, height: 260, borderRadius: 130 }]} />
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
-          contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + 48, paddingBottom: insets.bottom + 28, paddingHorizontal: 22 }}
+          contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + 30, paddingHorizontal: 22, paddingBottom: insets.bottom + 26 }}
           showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
         >
-          <View style={{ alignItems: 'center', marginBottom: 26 }}>
-            <View style={[s.logo, { backgroundColor: c.accent }]}>
-              <Ionicons name="heart" size={34} color={c.onAccent} />
-            </View>
-            <Text style={[s.brand, { color: c.ink }]}>폭닥</Text>
-            <Text style={[s.tagline, { color: c.muted2 }]}>우리 둘만의 비밀 공간 · 포켓 속 폭닥</Text>
+          {/* 로고 */}
+          <View style={{ alignItems: 'center', marginBottom: 22 }}>
+            <Glass intensity={26} style={{ width: 92, height: 92, borderRadius: 32, alignItems: 'center', justifyContent: 'center', marginBottom: 14 }}>
+              <Ionicons name="heart" size={44} color="#000000" />
+            </Glass>
+            <Text style={{ fontSize: 34, fontWeight: '900', letterSpacing: -1.4, color: '#000000' }}>폭닥</Text>
+            <Text style={{ fontSize: 14, fontWeight: '600', color: '#6B6B70', marginTop: 5, letterSpacing: -0.3 }}>둘만의 공간을 조용히 채우는 커플 앱</Text>
           </View>
 
-          <DemoCard />
-          <View style={{ height: 14 }} />
+          {step === 'welcome' ? (
+            <View>
+              <Glass intensity={24} style={{ borderRadius: 28, padding: 18, marginBottom: 16 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'center' }}>
+                  <Image source={IMG.avatarPartner} style={[s.tinyAv, { zIndex: 2 }]} />
+                  <Image source={IMG.avatarMe} style={[s.tinyAv, { marginLeft: -14, zIndex: 1 }]} />
+                </View>
+                <Text style={{ textAlign: 'center', fontSize: 16, fontWeight: '800', letterSpacing: -0.4, color: '#000000', marginTop: 10 }}>우주 🩷 선영</Text>
+                <Text style={{ textAlign: 'center', fontSize: 12.5, color: '#6B6B70', marginTop: 3 }}>함께한 지 344일째 · 다음 만남 D-1</Text>
+                <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 8, marginTop: 14 }}>
+                  {['사진첩', '데이트 지도', '채팅'].map((t) => (
+                    <View key={t} style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 99, backgroundColor: 'rgba(0,0,0,0.06)' }}>
+                      <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#000000' }}>{t}</Text>
+                    </View>
+                  ))}
+                </View>
+              </Glass>
 
-          <Press onPress={() => { bump(); setStep('invite'); }} style={[s.authBtn, { backgroundColor: '#000000', borderColor: '#000000' }]}>
-            <Ionicons name="logo-apple" size={20} color="#FFFFFF" />
-            <Text style={[s.authTxt, { color: '#FFFFFF' }]}>Apple로 계속하기</Text>
-          </Press>
+              <Btn label="Apple로 계속하기" onPress={() => { finish(demo); }} icon="logo-apple" style={{ height: 50, marginBottom: 9 }} />
+              <Btn label="카카오로 계속하기" onPress={() => { finish(demo); }} kind="glass" style={{ height: 50, marginBottom: 9, backgroundColor: '#FEE500', borderColor: '#FEE500' }} />
+              <Btn label="이메일로 계속하기" onPress={() => go('email')} kind="glass" style={{ height: 50 }} />
 
-          <Press onPress={() => { bump(); setStep('invite'); }} style={[s.authBtn, { backgroundColor: '#FEE500', borderColor: '#FEE500' }]}>
-            <Ionicons name="chatbubble-ellipses" size={19} color="#191600" />
-            <Text style={[s.authTxt, { color: '#191600' }]}>카카오로 계속하기</Text>
-          </Press>
+              <View style={{ height: 1, backgroundColor: 'rgba(0,0,0,0.08)', marginVertical: 16 }} />
 
-          <Press onPress={() => { bump(); setStep('email'); }} style={[s.authBtn, { backgroundColor: c.glass, borderColor: c.glassBorder }]}>
-            <Ionicons name="mail-outline" size={19} color={c.ink} />
-            <Text style={[s.authTxt, { color: c.ink }]}>이메일로 계속하기</Text>
-          </Press>
+              <Glass intensity={22} style={{ borderRadius: 22, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: 14.5, fontWeight: '700', color: '#000000' }}>데모 데이터로 미리보기</Text>
+                  <Text style={{ fontSize: 12, color: '#6B6B70', marginTop: 2, lineHeight: 16 }}>켜면 예시 기차표·메모·대화가 채워져요. 끄면 빈 화면으로 시작해요.</Text>
+                </View>
+                <Toggle value={demo} onValueChange={setDemo} />
+              </Glass>
 
-          <View style={{ flex: 1, minHeight: 24 }} />
-
-          <Press onPress={() => { bump(); enter(demoOn); }} style={{ alignItems: 'center', paddingVertical: 14 }}>
-            <Text style={{ fontSize: 14.5, fontWeight: '800', color: c.ink, textDecorationLine: 'underline', letterSpacing: -0.3 }}>
-              미리보기 바로 들어가기 →
-            </Text>
-          </Press>
-          <Text style={{ textAlign: 'center', fontSize: 11.5, color: c.muted, lineHeight: 17 }}>
-            Expo Go 프로토타입 · Apple Developer 없이 미리 만져 보는 데모 버전이에요
-          </Text>
-        </ScrollView>
-      </View>
-    );
-  }
-
-  /* ---------- 2단계: 이메일 ---------- */
-  if (step === 'email') {
-    return (
-      <View style={{ flex: 1 }}>
-        <LinearGradient colors={grad} style={StyleSheet.absoluteFill} />
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-          <ScrollView
-            contentContainerStyle={{ paddingTop: insets.top + 14, paddingBottom: insets.bottom + 28, paddingHorizontal: 22 }}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-          >
-            <Press onPress={() => setStep('welcome')} style={[s.roundBtn, { backgroundColor: c.chip }]}>
-              <Ionicons name="chevron-back" size={20} color={c.ink} />
-            </Press>
-
-            <Text style={[s.h1, { color: c.ink, marginTop: 22 }]}>이메일로 시작하기</Text>
-            <Text style={[s.h1sub, { color: c.muted2 }]}>내 계정으로 로그인하거나 새로 가입해요.</Text>
-
-            <Seg
-              options={[{ key: 'login', label: '로그인' }, { key: 'signup', label: '회원가입' }]}
-              value={mode}
-              onChange={setMode}
-              style={{ marginTop: 18, marginBottom: 14 }}
-            />
-
-            <Text style={[s.fieldLabel, { color: c.muted2 }]}>이메일</Text>
-            <Field
-              value={email}
-              onChangeText={setEmail}
-              placeholder="hello@example.com"
-              autoCapitalize="none"
-              keyboardType="email-address"
-              autoCorrect={false}
-              style={{ marginBottom: 12 }}
-            />
-            <Text style={[s.fieldLabel, { color: c.muted2 }]}>비밀번호</Text>
-            <Field
-              value={password}
-              onChangeText={setPassword}
-              placeholder="4자 이상"
-              secureTextEntry
-              autoCapitalize="none"
-              style={{ marginBottom: 18 }}
-            />
-
-            <Btn label={mode === 'login' ? '로그인' : '가입하고 시작하기'} onPress={emailSubmit} />
-            <Press onPress={() => setStep('invite')} style={{ alignItems: 'center', paddingVertical: 14 }}>
-              <Text style={{ fontSize: 14, fontWeight: '700', color: c.muted2 }}>건너뛰고 초대 코드 화면으로 →</Text>
-            </Press>
-          </ScrollView>
-        </KeyboardAvoidingView>
-      </View>
-    );
-  }
-
-  /* ---------- 3단계: 커플 연결 ---------- */
-  return (
-    <View style={{ flex: 1 }}>
-      <LinearGradient colors={grad} style={StyleSheet.absoluteFill} />
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <ScrollView
-          contentContainerStyle={{ paddingTop: insets.top + 14, paddingBottom: insets.bottom + 28, paddingHorizontal: 22 }}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          <Press onPress={() => setStep('welcome')} style={[s.roundBtn, { backgroundColor: c.chip }]}>
-            <Ionicons name="chevron-back" size={20} color={c.ink} />
-          </Press>
-
-          <Text style={[s.h1, { color: c.ink, marginTop: 22 }]}>우리의 초대 코드를 연결해요</Text>
-          <Text style={[s.h1sub, { color: c.muted2 }]}>
-            상대가 보낸 초대 코드를 입력하면 둘만의 공간이 열려요.
-          </Text>
-
-          <Card style={{ marginTop: 18 }}>
-            <Text style={{ fontSize: 12, fontWeight: '800', color: c.muted2 }}>내 초대 코드</Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }}>
-              <Text style={{ fontSize: 24, fontWeight: '900', letterSpacing: 1.5, color: c.ink }}>{couple.code}</Text>
-              <Press onPress={() => { toast('초대 코드를 복사했어요 (데모)'); }} style={{ padding: 8, borderRadius: 12, backgroundColor: c.chip }}>
-                <Ionicons name="copy-outline" size={18} color={c.ink} />
+              <Press onPress={() => finish(demo)} style={{ marginTop: 14, alignItems: 'center', paddingVertical: 10 }}>
+                <Text style={{ fontSize: 14.5, fontWeight: '800', color: '#000000', letterSpacing: -0.3 }}>미리보기 바로 들어가기 →</Text>
               </Press>
             </View>
-            <Text style={{ fontSize: 11.5, color: c.muted, marginTop: 6 }}>1회용 · 24시간 유효 · 재발급하면 기존 코드는 바로 사라져요</Text>
-          </Card>
+          ) : null}
 
-          <Text style={[s.fieldLabel, { color: c.muted2, marginTop: 16 }]}>받은 초대 코드</Text>
-          <Field
-            value={code}
-            onChangeText={setCode}
-            placeholder="예) POKDAK-4X9Q"
-            autoCapitalize="characters"
-            autoCorrect={false}
-            style={{ marginBottom: 12 }}
-          />
-          <Btn label="연결하기" onPress={codeSubmit} />
+          {step === 'email' ? (
+            <View>
+              <Glass intensity={24} style={{ borderRadius: 28, padding: 18 }}>
+                <Text style={{ fontSize: 20, fontWeight: '900', letterSpacing: -0.6, color: '#000000', marginBottom: 2 }}>이메일로 계속하기</Text>
+                <Text style={{ fontSize: 12.5, color: '#6B6B70', marginBottom: 12, lineHeight: 17 }}>데모 프로토타입이라 실제 계정은 만들어지지 않아요.</Text>
+                <Text style={s.lbl}>이메일</Text>
+                <Field value={email} onChangeText={setEmail} placeholder="name@example.com" autoCapitalize="none" keyboardType="email-address" />
+                <Text style={s.lbl}>비밀번호</Text>
+                <Field value={pw} onChangeText={setPw} placeholder="6자 이상" secureTextEntry />
+                <Btn label="로그인 · 회원가입" onPress={() => { if (!email.includes('@')) { toast('이메일을 확인해 주세요'); return; } go('invite'); }} style={{ marginTop: 16 }} />
+                <Btn label="뒤로" kind="glass" onPress={() => go('welcome')} style={{ marginTop: 8 }} />
+              </Glass>
+            </View>
+          ) : null}
 
-          <View style={{ height: 16 }} />
-          <DemoCard />
+          {step === 'invite' ? (
+            <View>
+              <Glass intensity={24} style={{ borderRadius: 28, padding: 18 }}>
+                <Text style={{ fontSize: 20, fontWeight: '900', letterSpacing: -0.6, color: '#000000' }}>💌 커플 초대 코드</Text>
+                <Text style={{ fontSize: 12.5, color: '#6B6B70', marginTop: 4, lineHeight: 18 }}>상대가 보낸 <Text style={{ fontWeight: '800', color: '#000000' }}>커플 초대 코드</Text>를 입력하면 바로 연결돼요. 초대 코드는 24시간 유효 · 1회용이에요.</Text>
+                <Text style={s.lbl}>상대의 초대 코드</Text>
+                <Field value={code} onChangeText={setCode} placeholder="예: WOJU-1208" autoCapitalize="characters" />
+                <View style={{ paddingVertical: 10, paddingHorizontal: 12, borderRadius: 16, backgroundColor: 'rgba(0,0,0,0.05)', marginTop: 10, flexDirection: 'row', alignItems: 'center' }}>
+                  <Text style={{ fontSize: 12, color: '#6B6B70' }}>내 초대 코드</Text>
+                  <Text style={{ marginLeft: 8, fontSize: 14.5, fontWeight: '700', color: '#000000', letterSpacing: 0.3 }}>SEYEONG-1208</Text>
+                </View>
+                <Btn label="커플 연결하기" onPress={() => { if (code.trim().length < 4) { toast('초대 코드를 확인해 주세요'); return; } finish(demo); }} style={{ marginTop: 14 }} />
+                <Btn label="건너뛰고 미리보기 들어가기 →" kind="glass" onPress={() => finish(demo)} style={{ marginTop: 8 }} />
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14 }}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 14, fontWeight: '700', color: '#000000' }}>데모 데이터로 미리보기</Text>
+                    <Text style={{ fontSize: 12, color: '#6B6B70', marginTop: 1 }}>예시 데이터 채우기</Text>
+                  </View>
+                  <Toggle value={demo} onValueChange={setDemo} />
+                </View>
+                <Btn label="뒤로" kind="glass" onPress={() => go('welcome')} style={{ marginTop: 10 }} />
+              </Glass>
+            </View>
+          ) : null}
 
-          <Press onPress={() => { bump(); enter(demoOn); }} style={[s.authBtn, { backgroundColor: c.accent, borderColor: c.accent, marginTop: 14 }]}>
-            <Text style={[s.authTxt, { color: c.onAccent }]}>미리보기 바로 들어가기 →</Text>
-          </Press>
-          <Press onPress={() => { bump(); enter(false); }} style={[s.authBtn, { backgroundColor: c.glass, borderColor: c.glassBorder }]}>
-            <Text style={[s.authTxt, { color: c.ink }]}>나중에 할게요 (빈 화면으로 시작)</Text>
-          </Press>
+          <View style={{ marginTop: 'auto', paddingTop: 24, alignItems: 'center' }}>
+            <Text style={{ fontSize: 11.5, color: '#8E8E93', textAlign: 'center', lineHeight: 17 }}>
+              화면에 나오는 이름 · 날짜 · 사진 · 대화는 전부 가상의 데모 데이터예요.{'\n'}실제 개인정보·계정·서버는 포함되어 있지 않아요.
+            </Text>
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </View>
@@ -228,22 +137,6 @@ export default function Onboarding() {
 }
 
 const s = StyleSheet.create({
-  blob: { position: 'absolute', width: 240, height: 240, borderRadius: 120 },
-  logo: { width: 76, height: 76, borderRadius: 26, alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
-  brand: { fontSize: 40, fontWeight: '900', letterSpacing: -2 },
-  tagline: { fontSize: 13.5, fontWeight: '600', marginTop: 6, letterSpacing: -0.3 },
-  demoCard: {
-    flexDirection: 'row', alignItems: 'center', padding: 14, borderRadius: 22,
-  },
-  demoTitle: { fontSize: 14.5, fontWeight: '800', letterSpacing: -0.3 },
-  demoSub: { fontSize: 11.5, lineHeight: 16.5, marginTop: 3 },
-  authBtn: {
-    height: 52, borderRadius: 26, borderWidth: 1, flexDirection: 'row',
-    alignItems: 'center', justifyContent: 'center', gap: 8, marginBottom: 10,
-  },
-  authTxt: { fontSize: 16, fontWeight: '800', letterSpacing: -0.3 },
-  roundBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  h1: { fontSize: 28, fontWeight: '900', letterSpacing: -1 },
-  h1sub: { fontSize: 14, marginTop: 6, lineHeight: 20 },
-  fieldLabel: { fontSize: 12, fontWeight: '800', marginBottom: 6, marginLeft: 4 },
+  tinyAv: { width: 46, height: 46, borderRadius: 23, borderWidth: 2, borderColor: '#FFFFFF', backgroundColor: '#EAEAEA' },
+  lbl: { fontSize: 12.5, fontWeight: '700', color: '#6B6B70', marginTop: 12, marginBottom: 6 },
 });
